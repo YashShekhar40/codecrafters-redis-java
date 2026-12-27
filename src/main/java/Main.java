@@ -20,7 +20,7 @@ public class Main {
           // Wait for connection from client.
           clientSocket = serverSocket.accept();
             OutputStream os = clientSocket.getOutputStream();
-            os.write("PONG\r\n".getBytes());
+            os.write("+PONG\r\n".getBytes());
         } catch (IOException e) {
           System.out.println("IOException: " + e.getMessage());
         } finally {
