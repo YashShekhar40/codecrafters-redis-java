@@ -26,7 +26,7 @@ public class Main
               clientSocket = serverSocket.accept();
               Socket finalClientSocket = clientSocket;
 
-              CompletableFuture.runAsync(() -> {
+              Thread.startVirtualThread(() -> {
                   try {
                       handleClients(finalClientSocket);
                   } catch (IOException e) {
