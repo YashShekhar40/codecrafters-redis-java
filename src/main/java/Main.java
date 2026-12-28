@@ -3,8 +3,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.concurrent.CompletableFuture;
 
-public class Main {
+public class Main
+{
   public static void main(String[] args){
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     System.out.println("Logs from your program will appear here!");
@@ -19,13 +21,19 @@ public class Main {
           // ensures that we don't run into 'Address already in use' errors
           serverSocket.setReuseAddress(true);
           // Wait for connection from client.
-          clientSocket = serverSocket.accept();
-          InputStream inputStream = clientSocket.getInputStream();
-          byte[] buffer = new byte[1024];
-          int byteRead ;
+          while (true)
+          {
+              clientSocket = serverSocket.accept();
+              Socket finalClientSocket = clientSocket;
 
-          while ((byteRead = inputStream.read(buffer)) != -1) {
-              clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
+              CompletableFuture.runAsync(() -> {
+                  try {
+                      handleClients(finalClientSocket);
+                  } catch (IOException e) {
+                      throw new RuntimeException(e);
+                  }
+              });
+
           }
 
 
@@ -41,4 +49,13 @@ public class Main {
           }
         }
   }
+    private static void handleClients(Socket clientSocket) throws IOException {
+        InputStream inputStream = clientSocket.getInputStream();
+        byte[] buffer = new byte[1024];
+        int byteRead ;
+
+        while ((byteRead = inputStream.read(buffer)) != -1) {
+            clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
+        }
+    }
 }
