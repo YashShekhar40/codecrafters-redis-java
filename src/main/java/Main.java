@@ -3,6 +3,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
 
 public class Main
@@ -51,11 +52,34 @@ public class Main
   }
     private static void handleClients(Socket clientSocket) throws IOException {
         InputStream inputStream = clientSocket.getInputStream();
-        byte[] buffer = new byte[1024];
-        int byteRead ;
+        OutputStream outputStream = clientSocket.getOutputStream();
 
-        while ((byteRead = inputStream.read(buffer)) != -1) {
-            clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
+        Scanner sc = new Scanner(inputStream);
+        while (sc.hasNextLine()) {
+            String nextLine = sc.nextLine();
+            System.out.println(nextLine);
+
+            if (nextLine.contains("PING")) {
+                outputStream.write("+PONG\r\n".getBytes());
+            }
+
+            if (nextLine.contains("ECHO")) {
+                String respHeader = sc.nextLine();
+                String respBody = sc.nextLine();
+
+                String response = respHeader + "\r\n" + respBody + "\r\n";
+                outputStream.write(response.getBytes());
+            }
         }
+    }
+
+    public static String encodingRespString(String s)
+    {
+        String resp = "$";
+        resp += s.length();
+        resp += "\r\n";
+        resp += s;
+        resp += "\r\n";
+        return resp;
     }
 }
