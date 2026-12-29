@@ -64,10 +64,10 @@ public class TcpServer {
         while (client.socket.isConnected()) {
             byte[] buffer = new byte[client.socket.getReceiveBufferSize()];
             int bytesRead = client.inputStream.read(buffer);
-
             if (bytesRead > 0) {
                 //bytes parsing
                 List<String[]> res = respSerializer.deseralize(buffer);
+                System.out.println(res.size());
 
                 for (String[] s: res) {
                     System.out.println();

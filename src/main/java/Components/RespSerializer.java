@@ -92,6 +92,7 @@ public class RespSerializer {
                     res.add(subArray);
                 }
             }
+            ++i;
         }
 
         return res;
