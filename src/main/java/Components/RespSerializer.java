@@ -1,7 +1,5 @@
 package Components;
-
 import org.springframework.stereotype.Component;
-
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,7 +66,7 @@ public class RespSerializer {
 
                 if (dataArr[i] == '*')
                 {
-                    for (int t = 0; t < Integer.parseInt(arrLen); ++i)
+                    for (int t = 0; t < Integer.parseInt(arrLen); ++t)
                     {
                         String nestedLen = "";
                         i++;
