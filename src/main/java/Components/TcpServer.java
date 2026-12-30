@@ -70,11 +70,7 @@ public class TcpServer {
                 System.out.println(res.size());
 
                 for (String[] s: res) {
-                    System.out.println();
-
-                    for (String ss : s) {
-                        System.out.print(ss + " ");
-                    }
+                    handleCommand(s, client);
                 }
             }
         }
@@ -96,5 +92,11 @@ public class TcpServer {
 //                client.outputStream.write(response.getBytes());
 //            }
         }
+
+    private static void handleCommand(String[] command, Client client) {
+        System.out.println("================================");
+        for (String s : command) {
+            System.out.println(s + " ");
     }
+}
 }
