@@ -1,6 +1,5 @@
 package Components;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -8,95 +7,81 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Scanner;
+import java.util.Locale;
 
 @Component
 public class TcpServer {
-    @Autowired
-    private static RespSerializer respSerializer;
+    private final RespSerializer respSerializer;
 
-    public void startServer()
-    {
-        ServerSocket serverSocket = null;
-        Socket clientSocket = null;
+    public TcpServer(RespSerializer respSerializer) {
+        this.respSerializer = respSerializer;
+    }
+
+    public void startServer() {
         int port = 6379;
-        try {
-            serverSocket = new ServerSocket(port);
+        try (ServerSocket serverSocket = new ServerSocket(port)) {
             serverSocket.setReuseAddress(true);
             int id = 0;
 
-            while (true)
-            {
-                clientSocket = serverSocket.accept();
-                Socket finalClientSocket = clientSocket;
+            while (true) {
+                Socket clientSocket = serverSocket.accept();
                 InputStream inputStream = clientSocket.getInputStream();
                 OutputStream outputStream = clientSocket.getOutputStream();
-                Client client = new Client(finalClientSocket,inputStream, outputStream, id);
+                Client client = new Client(clientSocket, inputStream, outputStream, id++);
 
                 Thread.startVirtualThread(() -> {
                     try {
-                        handleClients(finalClientSocket);
+                        handleClients(client);
                     } catch (IOException e) {
-                        throw new RuntimeException(e);
+                        System.out.println("Client " + client.id + " IOException: " + e.getMessage());
                     }
                 });
-
             }
-
-
         } catch (IOException e) {
             System.out.println("IOException: " + e.getMessage());
-        } finally {
-            try {
-                if (clientSocket != null) {
-                    clientSocket.close();
-                }
-            } catch (IOException e) {
-                System.out.println("IOException: " + e.getMessage());
-            }
         }
     }
 
-    private static void handleClients(Client client) throws IOException {
-
-
-        while (client.socket.isConnected()) {
-            byte[] buffer = new byte[client.socket.getReceiveBufferSize()];
-            int bytesRead = client.inputStream.read(buffer);
-            if (bytesRead > 0) {
-                //bytes parsing
-                List<String[]> res = respSerializer.deseralize(buffer);
+    private void handleClients(Client client) throws IOException {
+        try (Socket socket = client.socket) {
+            byte[] buffer = new byte[socket.getReceiveBufferSize()];
+            int bytesRead;
+            while ((bytesRead = client.inputStream.read(buffer)) != -1) {
+                byte[] payload = Arrays.copyOf(buffer, bytesRead);
+                List<String[]> res = respSerializer.deserialize(payload);
                 System.out.println(res.size());
 
-                for (String[] s: res) {
+                for (String[] s : res) {
                     handleCommand(s, client);
                 }
             }
         }
+    }
 
-//        Scanner sc = new Scanner(client.inputStream);
-//        while (sc.hasNextLine()) {
-//            String nextLine = sc.nextLine();
-//            System.out.println(nextLine);
-//
-//            if (nextLine.contains("PING")) {
-//                client.outputStream.write("+PONG\r\n".getBytes());
-//            }
-//
-//            if (nextLine.contains("ECHO")) {
-//                String respHeader = sc.nextLine();
-//                String respBody = sc.nextLine();
-//
-//                String response = respHeader + "\r\n" + respBody + "\r\n";
-//                client.outputStream.write(response.getBytes());
-//            }
-        }
-
-    private static void handleCommand(String[] command, Client client) {
+    private void handleCommand(String[] command, Client client) throws IOException {
         System.out.println("================================");
         for (String s : command) {
             System.out.println(s + " ");
+        }
+
+        if (command.length == 0 || command[0] == null) {
+            return;
+        }
+
+        String cmd = command[0].toUpperCase(Locale.ROOT);
+        if ("PING".equals(cmd)) {
+            if (command.length > 1 && command[1] != null) {
+                client.outputStream.write(respSerializer.encodeBulkString(command[1]));
+            } else {
+                client.outputStream.write("+PONG\r\n".getBytes(StandardCharsets.UTF_8));
+            }
+            client.outputStream.flush();
+        } else if ("ECHO".equals(cmd) && command.length > 1 && command[1] != null) {
+            client.outputStream.write(respSerializer.encodeBulkString(command[1]));
+            client.outputStream.flush();
+        }
     }
-}
 }
