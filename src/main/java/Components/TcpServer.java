@@ -32,7 +32,8 @@ public class TcpServer {
                 OutputStream outputStream = clientSocket.getOutputStream();
                 Client client = new Client(clientSocket, inputStream, outputStream, id++);
 
-                Thread.startVirtualThread(() -> {
+                Thread.startVirtualThread(() ->
+                {
                     try {
                         handleClients(client);
                     } catch (IOException e) {
